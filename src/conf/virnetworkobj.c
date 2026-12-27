@@ -1222,10 +1222,17 @@ virNetworkObjUpdate(virNetworkObj *obj,
 
     if (flags & VIR_NETWORK_UPDATE_AFFECT_LIVE) {
         g_autoptr(virNetworkDef) checkdef = NULL;
+        size_t i;
 
         /* work on a copy of the def */
         if (!(livedef = virNetworkDefCopy(obj->def, xmlopt, 0)))
             return -1;
+
+        /* The connection counts aren't parsed from XML, so the copy has
+         * lost them. Its interfaces are still in the original order. */
+        livedef->connections = obj->def->connections;
+        for (i = 0; i < livedef->forward.nifs; i++)
+            livedef->forward.ifs[i].connections = obj->def->forward.ifs[i].connections;
 
         if (virNetworkDefUpdateSection(livedef, command, section,
                                        parentIndex, xml, flags) < 0) {
